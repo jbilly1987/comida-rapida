@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y funcione con mala señal. Los datos siempre vienen de Firebase.
-const C = 'comida-rapida-v1';
+const C = 'comida-rapida-v2';
 const PRE = ['./', './index.html', './app.js', './shared/lib.js', './shared/config.js', './shared/styles.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => Promise.all(PRE.map((u) => c.add(u).catch(() => {}))))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
