@@ -205,6 +205,7 @@ function editSettings() {
   modal(`<button class="x" data-act="close" aria-label="Cerrar">✕</button><h2>AJUSTES</h2><form id="sform">
   <label class="f">Nombre del negocio<input name="name" value="${esc(s.name || '')}"></label>
   <label class="f">Estilo de la app<select name="theme"><option value="colorido" ${s.theme !== 'oscuro' ? 'selected' : ''}>Colorido (morado, naranja y verde limón)</option><option value="oscuro" ${s.theme === 'oscuro' ? 'selected' : ''}>Oscuro (negro y naranja fuego)</option></select></label>
+  <label class="f">"Arma tu hamburguesa" muestra<select name="buildMedia"><option value="video" ${s.buildMedia !== 'foto' ? 'selected' : ''}>El video de la hamburguesa flotando</option><option value="foto" ${s.buildMedia === 'foto' ? 'selected' : ''}>La foto del producto armándose en capas</option></select></label>
   <label class="f">Animaciones<select name="motion"><option value="siempre" ${s.motion !== 'calma' ? 'selected' : ''}>Siempre (aunque el teléfono esté en ahorro de batería)</option><option value="calma" ${s.motion === 'calma' ? 'selected' : ''}>Respetar "reducir animaciones" del teléfono</option></select></label>
   <div class="two"><label class="f">Portada, línea 1<input name="slogan1" value="${esc(s.slogan1 || 'SABOR QUE')}"></label><label class="f">Portada, línea 2 (naranja)<input name="slogan2" value="${esc(s.slogan2 || 'SE SIENTE.')}"></label>
   <label class="f">Costo de envío fijo (₡)<input name="fee" inputmode="numeric" value="${esc(s.fee || '')}"></label><label class="f">Número SINPE Móvil<input name="sinpe" inputmode="tel" value="${esc(s.sinpe || '')}"></label>
@@ -234,7 +235,7 @@ async function submitSettings(f) {
   const b = $('#ssave'); b.disabled = true; b.textContent = 'Guardando…';
   try {
     let logo = S.edit.logo; if (S.edit.blob) logo = S.edit.blob;
-    const ok = await saveSettings({ theme: f.theme.value, motion: f.motion.value, name: f.name.value.trim(), slogan1: f.slogan1.value.trim(), slogan2: f.slogan2.value.trim(), fee: num(f.fee.value), sinpe: f.sinpe.value.trim(), minOrder: num(f.minOrder.value), whatsapp: f.whatsapp.value.trim(), eta: f.eta.value.trim(), introText: f.introText.value.trim(), logo, radiusKm: Number(String(f.radiusKm.value).replace(',', '.')) || 0,
+    const ok = await saveSettings({ theme: f.theme.value, motion: f.motion.value, buildMedia: f.buildMedia.value, name: f.name.value.trim(), slogan1: f.slogan1.value.trim(), slogan2: f.slogan2.value.trim(), fee: num(f.fee.value), sinpe: f.sinpe.value.trim(), minOrder: num(f.minOrder.value), whatsapp: f.whatsapp.value.trim(), eta: f.eta.value.trim(), introText: f.introText.value.trim(), logo, radiusKm: Number(String(f.radiusKm.value).replace(',', '.')) || 0,
       zones: f.zones.value.split('\n').map((l) => { const [n, p] = l.split('='); return { n: (n || '').trim(), p: num(p) }; }).filter((z) => z.n),
       hours: { from: f.hfrom.value, to: f.hto.value, days: [...f.querySelectorAll('[name=hd]:checked')].map((i) => Number(i.value)) },
       ...(S.edit.pin ? { lat: S.edit.pin[0], lng: S.edit.pin[1] } : {}) });
