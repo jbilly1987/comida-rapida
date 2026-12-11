@@ -1,5 +1,6 @@
 // ============ PÁGINA DEL CLIENTE ============
 import { db, auth, docs, priceOrder, configured, DEFAULT_CENTER, $, esc, money, LS, toast, okImg, pic, ST, makeT, isOpen, hoursTxt, errText, leafletIcon, makeMap, modal, closeModal, inArea, clampToArea, sendReceipt, applyTheme } from './shared/lib.js?v=8';
+import { fire } from './shared/fire.js?v=9';
 
 const S = { settings: {}, products: [], promos: [], loaded: false, view: 'menu', cat: 'Todo', q: '', cart: LS.get('cart', []), coupon: null, zone: -1, order: null, mine: [], pin: null, maps: {} };
 const T = makeT(() => S.settings);
@@ -119,7 +120,8 @@ function render() {
   if (!configured) { $('#app').innerHTML = `<div class="app"><div class="empty">Falta configurar la conexión con la base de datos en <b>shared/config.js</b>.</div></div>`; return; }
   if (!S.loaded) return;
   $('#app').innerHTML = S.view === 'pedido' ? track() : menu();
-  reveal(); hydrateStacks(); document.querySelectorAll('.cvid video').forEach((v) => { v.muted = true; const pr = v.play(); if (pr) pr.catch(() => {}); });
+  reveal(); hydrateStacks();
+  const cb = document.querySelector('.cbuild'); if (cb) { const big = cb.querySelector('.cbig'); fire(cb, big ? { grillAt: () => big.offsetTop + big.offsetHeight - 16, height: 260 } : { height: 140, grill: false }); } document.querySelectorAll('.cvid video').forEach((v) => { v.muted = true; const pr = v.play(); if (pr) pr.catch(() => {}); });
   if (S.view === 'pedido') drawTrackMap();
 }
 
@@ -368,7 +370,7 @@ function intro() {
   ${hero ? `<div class="bg">${pic(hero)}</div>` : ''}
   <p class="mute" style="position:relative;margin:0">${esc(open ? T('open') : T('intro_closed'))}</p>
   <button class="btn go" data-act="intro">${esc(T('intro_btn'))}</button><div class="bar"><i></i></div>`;
-  el.hidden = false; setTimeout(endIntro, 3400);
+  el.hidden = false; fire(el, { grillAt: () => el.clientHeight - 26, height: 300, embers: 60 }); setTimeout(endIntro, 3400);
 }
 function endIntro() { const el = $('#intro'); if (el.hidden) return; el.classList.add('out'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 600); }
 
