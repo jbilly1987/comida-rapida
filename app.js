@@ -59,10 +59,10 @@ function layersFor(src) {
 async function hydrateStacks() {
   for (const el of document.querySelectorAll('.stack2[data-src]:not(.on)')) {
     const L = await layersFor(el.dataset.src); if (!L || !el.isConnected) continue;
-    const src = el.dataset.src, step = 0.2, dur = 2.6 + L.length * step + 1.4;
-    el.style.setProperty('--dur', dur.toFixed(2) + 's');
-    // de abajo hacia arriba: primero el pan de abajo, al final el de arriba
-    el.innerHTML = L.map(([t, b], i) => ({ t, b, i })).reverse().map(({ t, b }, k) => `<img src="${esc(src)}" alt="" style="clip-path:inset(${t.toFixed(2)}% 0 ${(100 - b).toFixed(2)}% 0);animation-delay:${(k * step).toFixed(2)}s">`).join('');
+    const src = el.dataset.src, n = L.length, gap = Math.max(5, Math.min(11, 60 / n));
+    // primero cae el pan de abajo y al final el de arriba; después cada capa flota separada
+    el.innerHTML = L.map(([t, b], i) => { const fromBottom = n - 1 - i; const sp = -((fromBottom - (n - 1) / 2) * gap);
+      return `<img src="${esc(src)}" alt="" style="clip-path:inset(${t.toFixed(2)}% 0 ${(100 - b).toFixed(2)}% 0);--d:${(fromBottom * 0.18).toFixed(2)}s;--w:${((i * 0.37) % 1.2).toFixed(2)}s;--sp:${sp.toFixed(1)}px;--r:${(i % 2 ? 1.5 : -1.5)}deg;z-index:${n - i}">`; }).join('');
     el.classList.add('on');
   }
 }
