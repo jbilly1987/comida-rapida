@@ -4,12 +4,12 @@
 //  Este bloque es público: está bien que vaya aquí.
 // ===============================================================
 export const firebaseConfig = {
-  apiKey: 'PEGAR-AQUI',
-  authDomain: 'PEGAR-AQUI.firebaseapp.com',
-  projectId: 'PEGAR-AQUI',
-  storageBucket: 'PEGAR-AQUI.appspot.com',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyAQQa0BqE2RuRD5uUGO84JhpLhMdwQgSYY',
+  authDomain: 'comida-rapida-a2512.firebaseapp.com',
+  projectId: 'comida-rapida-a2512',
+  storageBucket: 'comida-rapida-a2512.firebasestorage.app',
+  messagingSenderId: '608961260239',
+  appId: '1:608961260239:web:15b182ea789b782d08a5ba',
 };
 
 // Correo de la cuenta del dueño (el mismo que pusiste en firestore.rules)
