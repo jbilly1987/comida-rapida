@@ -1,5 +1,5 @@
 // ============ APP DEL REPARTIDOR ============
-import { db, auth, docs, applyTheme, configured, $, esc, money, toast, ST, errText, ago } from '../shared/lib.js';
+import { db, auth, docs, applyTheme, configured, $, esc, money, toast, ST, errText, ago } from '../shared/lib.js?v=8';
 
 const S = { me: null, orders: [], gps: null, last: null, lastSent: 0, wake: null, mode: 'login' };
 const stName = (s) => (ST.find((x) => x[0] === s) || [0, s])[1];

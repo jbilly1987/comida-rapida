@@ -6,6 +6,7 @@ export const configured = !String(firebaseConfig.apiKey || '').includes('PEGAR')
 if (configured && !window.firebase.apps.length) window.firebase.initializeApp(firebaseConfig);
 export const fb = window.firebase;
 export const db = configured ? fb.firestore() : null;
+if (db) { try { db.settings({ ignoreUndefinedProperties: true, merge: true }); } catch (e) { /* ya iniciado */ } }
 export const auth = configured ? fb.auth() : null;
 export const now = () => Date.now();
 export { DEFAULT_CENTER, OWNER_EMAIL };
@@ -68,9 +69,11 @@ export function priceItems(items, products) {
     const p = products.find((x) => x.id === (it.pid || it.product_id));
     if (!p) { problems.push(`${it.name || 'Producto'} ya no existe`); continue; }
     let unit = Number(p.price) || 0; const names = [];
-    for (const [gi, oi] of it.sel || []) { const o = p.groups && p.groups[gi] && p.groups[gi].opts && p.groups[gi].opts[oi]; if (!o) { problems.push(`Opción inválida en ${p.name}`); continue; } unit += Number(o.p) || 0; names.push(o.n); }
+    // Firestore no acepta listas dentro de listas: se guarda como "grupo:opción"
+    const pairs = (it.sel || []).map((x) => (Array.isArray(x) ? x : String(x).split(':').map(Number)));
+    for (const [gi, oi] of pairs) { const o = p.groups && p.groups[gi] && p.groups[gi].opts && p.groups[gi].opts[oi]; if (!o) { problems.push(`Opción inválida en ${p.name}`); continue; } unit += Number(o.p) || 0; names.push(o.n); }
     const qty = Math.max(1, Math.min(50, Number(it.qty) || 1));
-    sub += unit * qty; out.push({ pid: p.id, name: p.name, qty, unit, sel: it.sel || [], opts: names, note: String(it.note || '').slice(0, 120) });
+    sub += unit * qty; out.push({ pid: p.id, name: p.name, qty, unit, sel: pairs.map(([gi, oi]) => gi + ':' + oi), opts: names, note: String(it.note || '').slice(0, 120) });
   }
   return { items: out, sub, problems };
 }
@@ -143,7 +146,8 @@ export function errText(e) {
   if (m.includes('SIN_PERMISO')) return 'Tu cuenta no tiene permiso.';
   if (m.includes('Invalid login')) return 'Correo o contraseña incorrectos.';
   if (m.includes('Failed to fetch')) return 'Sin conexión. Revisá tu internet.';
-  return 'Algo salió mal. Probá de nuevo.';
+  const code = String((e && e.code) || '').replace(/^firestore\//, '');
+  return 'Algo salió mal. Probá de nuevo.' + (code ? ` (${code})` : '');
 }
 
 // Mapa (Leaflet + OpenStreetMap)

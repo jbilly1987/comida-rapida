@@ -1,5 +1,5 @@
 // ============ PÁGINA DEL CLIENTE ============
-import { db, auth, docs, priceOrder, configured, DEFAULT_CENTER, $, esc, money, LS, toast, okImg, pic, ST, makeT, isOpen, hoursTxt, errText, leafletIcon, makeMap, modal, closeModal, inArea, clampToArea, sendReceipt, applyTheme } from './shared/lib.js';
+import { db, auth, docs, priceOrder, configured, DEFAULT_CENTER, $, esc, money, LS, toast, okImg, pic, ST, makeT, isOpen, hoursTxt, errText, leafletIcon, makeMap, modal, closeModal, inArea, clampToArea, sendReceipt, applyTheme } from './shared/lib.js?v=8';
 
 const S = { settings: {}, products: [], promos: [], loaded: false, view: 'menu', cat: 'Todo', q: '', cart: LS.get('cart', []), coupon: null, zone: -1, order: null, mine: [], pin: null, maps: {} };
 const T = makeT(() => S.settings);

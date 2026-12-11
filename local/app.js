@@ -1,5 +1,5 @@
 // ============ PANEL DEL LOCAL (administrador) ============
-import { db, auth, fb, docs, priceOrder, OWNER_EMAIL, configured, DEFAULT_CENTER, $, esc, money, num, toast, pic, shrink, ST, TXT, makeT, isOpen, hoursOk, hoursTxt, DAYS, errText, ago, ms, leafletIcon, makeMap, modal, closeModal, clampToArea, applyTheme } from '../shared/lib.js';
+import { db, auth, fb, docs, priceOrder, OWNER_EMAIL, configured, DEFAULT_CENTER, $, esc, money, num, toast, pic, shrink, ST, TXT, makeT, isOpen, hoursOk, hoursTxt, DAYS, errText, ago, ms, leafletIcon, makeMap, modal, closeModal, clampToArea, applyTheme } from '../shared/lib.js?v=8';
 
 const run = (p) => p.then(() => ({ error: null }), (error) => ({ error }));
 const col = (c) => db.collection(c);
