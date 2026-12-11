@@ -120,7 +120,7 @@ export function hoursOk(s) {
 }
 export const isOpen = (s) => s.open !== false && hoursOk(s);
 export const hoursTxt = (s) => { const h = (s && s.hours) || {}; return h.from && h.to ? `${h.from} a ${h.to}` : ''; };
-export function applyTheme(s) { document.documentElement.dataset.theme = s && s.theme === 'oscuro' ? 'dark' : 'color'; }
+export function applyTheme(s) { const d = document.documentElement; d.dataset.theme = s && s.theme === 'oscuro' ? 'dark' : 'color'; d.dataset.motion = s && s.motion === 'calma' ? 'calm' : 'always'; }
 export const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 // Mensajes de error del servidor en palabras claras

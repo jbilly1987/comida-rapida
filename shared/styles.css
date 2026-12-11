@@ -137,7 +137,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 #intro .bar{position:relative;width:160px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:14px}
 #intro .bar i{position:absolute;inset:0;background:var(--or);transform-origin:left;animation:ld 3.2s linear both}
 @keyframes ld{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media(prefers-reduced-motion:reduce){#intro .burst,#intro .ring{display:none}}
+@media(prefers-reduced-motion:reduce){html[data-motion=calm] #intro .burst,html[data-motion=calm] #intro .ring{display:none}}
 .mmap{margin-top:16px;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .mmap svg{display:block;width:100%;height:auto}
 .dash{animation:da 1s linear infinite}@keyframes da{to{stroke-dashoffset:-15}}
@@ -154,7 +154,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 #toast.on{opacity:1}
 @media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.board{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){html[data-motion=calm] *{animation:none!important;transition:none!important}}
 
 /* ---- mapas ---- */
 .map{height:260px;border-radius:20px;overflow:hidden;border:1px solid var(--line);margin-top:12px;background:#121216}
@@ -240,7 +240,7 @@ html[data-theme=color]{color-scheme:light;--bg:#FFF6EC;--card:#FFFFFF;--line:#EA
 .crow strong{font-size:15px}.crow .d{font-size:12px;color:var(--mute);line-height:1.35}
 .crow .price{font-size:17px}
 .crow .add{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff}
-@media(prefers-reduced-motion:reduce){.spin3d,.ccoupon .bd{animation:none}}
+@media(prefers-reduced-motion:reduce){html[data-motion=calm] .spin3d,html[data-motion=calm] .ccoupon .bd{animation:none}}
 
 /* ===================== ANIMACIONES ===================== */
 /* aparecer al bajar */
@@ -311,7 +311,7 @@ html[data-theme=color]{color-scheme:light;--bg:#FFF6EC;--card:#FFFFFF;--line:#EA
 .stnow{animation:ri .5s both}
 .pdots .cur i{background:linear-gradient(90deg,var(--ye),var(--or),var(--ye));background-size:200% 100%;animation:pu 1.4s infinite,flow 1.2s linear infinite}
 @keyframes flow{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.doodles,.spark,.stack i{display:none}}
+@media(prefers-reduced-motion:reduce){html[data-motion=calm] .rv{opacity:1;transform:none}html[data-motion=calm] .doodles,html[data-motion=calm] .spark,html[data-motion=calm] .stack i{display:none}}
 
 /* las animaciones de entrada solo la primera vez (no al agregar al carrito) */
 body.seen .chead,body.seen .chead .brand span,body.seen .cbanner,body.seen .ctile,body.seen .cbuild .ops span{animation:none}
@@ -326,4 +326,4 @@ body.seen .chead,body.seen .chead .brand span,body.seen .cbanner,body.seen .ctil
 @keyframes bob{0%,100%{transform:translateY(var(--sp)) rotate(0)}50%{transform:translateY(calc(var(--sp) - 9px)) rotate(var(--r))}}
 .stack2::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:12px;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(4px);animation:shd 3.2s ease-in-out infinite}
 @keyframes shd{50%{transform:scaleX(.85);opacity:.7}}
-@media(prefers-reduced-motion:reduce){.stack2 img{animation:none!important;opacity:1}}
+@media(prefers-reduced-motion:reduce){html[data-motion=calm] .stack2 img{animation:none!important;opacity:1}}
