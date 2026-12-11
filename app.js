@@ -1,5 +1,5 @@
 // ============ PÁGINA DEL CLIENTE ============
-import { db, auth, docs, priceOrder, configured, DEFAULT_CENTER, $, esc, money, LS, toast, okImg, pic, ST, makeT, isOpen, hoursTxt, errText, leafletIcon, makeMap, modal, closeModal, inArea, clampToArea, sendReceipt, applyTheme } from './shared/lib.js?v=8';
+import { db, auth, docs, priceOrder, configured, DEFAULT_CENTER, $, esc, money, LS, toast, okImg, pic, ST, makeT, isOpen, hoursTxt, errText, leafletIcon, makeMap, modal, closeModal, inArea, clampToArea, sendReceipt, applyTheme } from './shared/lib.js?v=12';
 import { fire } from './shared/fire.js?v=11';
 
 const S = { settings: {}, products: [], promos: [], loaded: false, view: 'menu', cat: 'Todo', q: '', cart: LS.get('cart', []), coupon: null, zone: -1, order: null, mine: [], pin: null, maps: {} };
@@ -57,8 +57,41 @@ function layersFor(src) {
   });
   return layerCache[src];
 }
+// Imagen grande de "Arma tu hamburguesa" subida desde Local → Ajustes (se guarda aparte para no cargarla en todo)
+let buildImgAt = null;
+function loadBuildImg() {
+  const at = S.settings.buildImgAt || null; if (at === buildImgAt) return; buildImgAt = at;
+  const rr = () => { if (S.loaded && $('#modal').hidden && S.view === 'menu') render(); };
+  if (!at) { S.buildImg = null; rr(); return; }
+  db.collection('settings').doc('build').get().then((d) => { S.buildImg = d.exists && okImg(d.data().img) ? d.data().img : null; rr(); }).catch(() => {});
+}
+// Corta la imagen en capas reales (cada una su propio recorte, sin rayas) para la vista grande
+const cropCache = {};
+function cropLayers(src) {
+  if (cropCache[src]) return cropCache[src];
+  cropCache[src] = (async () => {
+    const L = await layersFor(src); if (!L) return null;
+    const im = new Image(); im.src = src; await im.decode();
+    const out = [];
+    for (const [t, b] of L) {
+      const y0 = Math.floor(im.naturalHeight * t / 100), y1 = Math.ceil(im.naturalHeight * b / 100), c = document.createElement('canvas');
+      c.width = im.naturalWidth; c.height = Math.max(1, y1 - y0); c.getContext('2d').drawImage(im, 0, -y0);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.95));
+      out.push({ url: blob ? URL.createObjectURL(blob) : c.toDataURL(), t: y0 / im.naturalHeight * 100, h: (y1 - y0) / im.naturalHeight * 100 });
+    }
+    return { parts: out, ratio: im.naturalWidth / im.naturalHeight };
+  })().catch(() => null);
+  return cropCache[src];
+}
 async function hydrateStacks() {
-  for (const el of document.querySelectorAll('.stack2[data-src]:not(.on)')) {
+  for (const el of document.querySelectorAll('.stack2[data-crop]:not(.on)')) {
+    const r = await cropLayers(el.dataset.src); if (!r || !el.isConnected) continue;
+    const n = r.parts.length; el.style.aspectRatio = String(r.ratio); if (r.ratio > 0.8) el.style.width = 'min(84vw,330px)';
+    el.innerHTML = r.parts.map((p, i) => { const fromBottom = n - 1 - i; const sp = -((fromBottom - (n - 1) / 2) * 4);
+      return `<img src="${p.url}" alt="" style="top:${p.t.toFixed(3)}%;height:${p.h.toFixed(3)}%;--d:${(fromBottom * 0.18).toFixed(2)}s;--w:${((i * 0.37) % 1.2).toFixed(2)}s;--sp:${sp.toFixed(1)}px;--r:${(i % 2 ? 1.5 : -1.5)}deg;z-index:${n - i}">`; }).join('');
+    el.classList.add('on');
+  }
+  for (const el of document.querySelectorAll('.stack2[data-src]:not(.on):not([data-crop])')) {
     const files = el.dataset.layers ? el.dataset.layers.split(',') : null;
     const L = files ? files.map(() => [0, 100]) : await layersFor(el.dataset.src); if (!L || !el.isConnected) continue;
     const src = el.dataset.src, n = L.length, gap = el.dataset.gap ? Number(el.dataset.gap) : Math.max(5, Math.min(11, 60 / n));
@@ -150,7 +183,7 @@ function menuColor() {
   ${hero ? `<section class="cbanner rise"><div class="tx"><span class="tagn">${esc(T('tag_new'))}</span><h1>${esc(hero.name)}</h1><span class="ds">${esc(hero.description)}</span><span class="price">${money(hero.price)}</span><button class="btn" data-act="prod" data-id="${esc(hero.id)}" ${open ? '' : 'disabled'}>${esc(T('order_now'))}</button></div><div class="pic">${[...Array(8)].map((_, i) => { const a = i / 8 * Math.PI * 2; return `<span class="spark" style="left:50%;top:50%;--x:${Math.round(Math.cos(a) * 90)}px;--y:${Math.round(Math.sin(a) * 90)}px;animation-delay:${(i * 0.3).toFixed(1)}s;background:${i % 2 ? 'var(--ye)' : '#fff'}"></span>`; }).join('')}<div class="spin3d" style="width:100%;height:100%;display:flex">${pic(hero, 'pimg')}</div></div></section>` : ''}
   ${promo ? `<div class="ccoupon rise" style="animation-delay:.1s"><b class="bd">${promo.type === 'pct' ? '-' + esc(promo.value) + '%' : promo.type === 'envio' ? 'GRATIS' : '-' + esc(money(promo.value))}</b><div style="flex:1"><b>${esc(promo.title || T('promo_default'))}</b><div class="mute" style="font-size:12px">Código <b style="color:var(--pu)">${esc(promo.code)}</b></div></div><button class="btn sm" data-act="claim" data-c="${esc(promo.code)}">${esc(T('claim'))}</button></div>` : ''}
   ${cats.length ? `<h2 class="csec rv" data-k="cats">${esc(T('cats_title'))}</h2><div class="ctiles">${cats.map((c, i) => { const [bg, fg] = TILE[i % TILE.length]; return `<button class="ctile rise ${S.cat === c ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.06}s;background:${bg};color:${fg}" data-act="cat" data-c="${esc(c)}"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${catIcon(c)}"/></svg>${esc(c)}</button>`; }).join('')}</div>` : ''}
-  ${build ? `<section class="cbuild rv" data-k="build">${st.buildMedia !== 'foto' && st.buildMedia !== 'mp4' ? `<div class="cbig"><div class="stack2 big" role="img" aria-label="${esc(build.name)}" data-src="media/capa1.webp" data-layers="${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => `media/capa${k}.webp`).join(',')}" data-gap="4"><img src="media/capa1.webp" alt=""></div></div><h2>${esc(build.name.toUpperCase())}</h2>` : st.buildMedia === 'mp4' ? `<div class="cvid"><video src="media/arma.mp4" poster="media/arma.jpg" autoplay muted loop playsinline preload="auto" aria-label="${esc(build.name)}"></video></div><h2>${esc(build.name.toUpperCase())}</h2>` : `<div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1">${esc(build.name.toUpperCase())}</h2>${okImg(build.img) ? `<div class="stack2" role="img" aria-label="${esc(build.name)}" data-src="${esc(build.img)}"><img src="${esc(build.img)}" alt=""></div>` : '<div class="stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'}</div>`}<span class="ds">${esc(build.description)}</span><div class="ops">${build.groups.flatMap((g) => (g.opts || []).slice(0, 2).map((o) => o.n)).slice(0, 6).map((x) => `<span>${esc(x)}</span>`).join('')}</div><button class="btn" data-act="prod" data-id="${esc(build.id)}" ${open ? '' : 'disabled'}>${esc(T('build_btn'))}</button></section>` : ''}
+  ${build ? `<section class="cbuild rv" data-k="build">${st.buildMedia !== 'foto' && st.buildMedia !== 'mp4' ? `<div class="cbig">${S.buildImg ? `<div class="stack2 big" role="img" aria-label="${esc(build.name)}" data-crop="1" data-src="${esc(S.buildImg)}"><img src="${esc(S.buildImg)}" alt="" style="top:0;height:100%"></div>` : `<div class="stack2 big" role="img" aria-label="${esc(build.name)}" data-src="media/capa1.webp" data-layers="${[1, 2, 3, 4, 5, 6, 7, 8].map((k) => `media/capa${k}.webp`).join(',')}" data-gap="4"><img src="media/capa1.webp" alt=""></div>`}</div><h2>${esc(build.name.toUpperCase())}</h2>` : st.buildMedia === 'mp4' ? `<div class="cvid"><video src="media/arma.mp4" poster="media/arma.jpg" autoplay muted loop playsinline preload="auto" aria-label="${esc(build.name)}"></video></div><h2>${esc(build.name.toUpperCase())}</h2>` : `<div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1">${esc(build.name.toUpperCase())}</h2>${okImg(build.img) ? `<div class="stack2" role="img" aria-label="${esc(build.name)}" data-src="${esc(build.img)}"><img src="${esc(build.img)}" alt=""></div>` : '<div class="stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'}</div>`}<span class="ds">${esc(build.description)}</span><div class="ops">${build.groups.flatMap((g) => (g.opts || []).slice(0, 2).map((o) => o.n)).slice(0, 6).map((x) => `<span>${esc(x)}</span>`).join('')}</div><button class="btn" data-act="prod" data-id="${esc(build.id)}" ${open ? '' : 'disabled'}>${esc(T('build_btn'))}</button></section>` : ''}
   <div class="rv" data-k="list-${esc(S.cat)}" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="csec" id="lista">${esc(S.cat === 'Todo' ? T('fav_title') : S.cat)}</h2>${S.cat !== 'Todo' ? `<button class="btn ghost sm" data-act="cat" data-c="Todo">Ver todo</button>` : ''}</div>
   <div id="plist">${gridHtml()}</div>
   ${n ? `<button class="cartbar" data-act="cart"><span>${esc(T('cart_btn'))} · ${money(cartSub())}</span><span class="n">${n}</span></button>` : ''}
@@ -433,7 +466,7 @@ async function start() {
   let got = 0; const ready = () => { if (++got === 2 && !S.loaded) { S.loaded = true; route().then(intro); } };
   const fail = (e) => { $('#app').innerHTML = `<div class="app"><div class="empty">${esc(errText(e))}</div></div>`; };
   const live = () => { if (S.loaded && $('#modal').hidden && S.view === 'menu') render(); };
-  db.collection('settings').doc('store').onSnapshot((d) => { S.settings = d.exists ? d.data() : {}; applyTheme(S.settings); if (colorful()) doodles(); document.title = (S.settings.name || 'Menú') + ' · Pedidos'; ready(); live(); }, fail);
+  db.collection('settings').doc('store').onSnapshot((d) => { S.settings = d.exists ? d.data() : {}; loadBuildImg(); applyTheme(S.settings); if (colorful()) doodles(); document.title = (S.settings.name || 'Menú') + ' · Pedidos'; ready(); live(); }, fail);
   db.collection('products').onSnapshot((q) => { S.products = docs(q).sort((x, y) => (Number(x.sort) || 0) - (Number(y.sort) || 0) || String(x.name).localeCompare(y.name)); ready(); live(); }, fail);
   db.collection('coupons').where('show', '==', true).where('active', '==', true).onSnapshot((q) => { S.promos = docs(q).map((c) => ({ code: c.id, ...c })); live(); }, () => {});
   db.collection('orders').where('uid', '==', auth.currentUser.uid).onSnapshot((q) => {

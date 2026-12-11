@@ -1,5 +1,5 @@
 // ============ APP DEL REPARTIDOR ============
-import { db, auth, docs, applyTheme, configured, $, esc, money, toast, ST, errText, ago } from '../shared/lib.js?v=8';
+import { db, auth, docs, applyTheme, configured, $, esc, money, toast, ST, errText, ago, modal, closeModal, waSheet } from '../shared/lib.js?v=12';
 
 const S = { me: null, orders: [], gps: null, last: null, lastSent: 0, wake: null, mode: 'login' };
 const stName = (s) => (ST.find((x) => x[0] === s) || [0, s])[1];
@@ -22,7 +22,7 @@ async function boot() {
   const prof = { id: user.uid, ...snap.data() };
   S.me = prof;
   if (!prof.active) { $('#app').innerHTML = `<div class="auth"><h1 style="font-size:40px">CASI LISTO</h1><div class="warn">Hola ${esc(prof.name)}. Tu cuenta está esperando la aprobación del local. Cuando te aprueben, volvé a abrir esta página.</div><button class="btn ghost" style="width:100%;margin-top:14px" data-act="logout">Salir</button></div>`; return; }
-  db.collection('settings').doc('store').get().then((d) => applyTheme(d.exists ? d.data() : {})).catch(() => {});
+  db.collection('settings').doc('store').get().then((d) => { S.settings = d.exists ? d.data() : {}; applyTheme(S.settings); }).catch(() => {});
   subscribe();
 }
 // Dos consultas: pedidos listos para salir y los que llevo yo
@@ -71,7 +71,7 @@ function render() {
     const nav = Number.isFinite(o.lat) ? `https://waze.com/ul?ll=${o.lat},${o.lng}&navigate=yes` : `https://waze.com/ul?q=${encodeURIComponent(a.senas || '')}`;
     const cash = Number(p.cash) ? ` · paga con ${money(p.cash)} · vuelto ${money(Number(p.cash) - o.total)}` : '';
     return `<div class="oc" style="--c:${o.status === 'listo' ? '#3DDC97' : '#FFC531'}"><div class="h"><b>#${esc(o.num)} · ${esc(stName(o.status))}</b><b style="color:var(--ye)">${money(o.total)}</b></div>
-    <b>${esc(o.customer && o.customer.name)}</b><span>Tel: ${esc(o.customer && o.customer.phone)}</span>${o.zone ? `<span class="pill" style="align-self:flex-start">${esc(o.zone)}</span>` : ''}
+    <div class="h" style="gap:8px"><b>${esc(o.customer && o.customer.name)}</b><button class="btn sm wa" data-act="wa" data-id="${esc(o.id)}">WhatsApp</button></div><span>Tel: ${esc(o.customer && o.customer.phone)}</span>${o.zone ? `<span class="pill" style="align-self:flex-start">${esc(o.zone)}</span>` : ''}
     <span><b>Señas:</b> ${esc(a.senas)}</span>${a.tipo || a.numero || a.color || a.cond ? `<span class="mute">${esc([a.tipo, a.numero, a.color, a.cond].filter(Boolean).join(' · '))}</span>` : ''}${a.instr ? `<span><b>Instrucciones:</b> ${esc(a.instr)}</span>` : ''}${a.contacto ? `<span class="mute">Recibe: ${esc(a.contacto)}</span>` : ''}
     <ul>${(o.items || []).map((i) => `<li>${esc(i.qty)}× ${esc(i.name)}</li>`).join('')}</ul>
     <span class="pill">${esc(p.method)}${esc(cash)}</span>
@@ -80,8 +80,11 @@ function render() {
   renderGps();
 }
 
+document.addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act;
+  if (a === 'close') { closeModal(); return; }
+  if (a === 'wa') { const o = S.orders.find((x) => x.id === t.dataset.id); if (o) modal(waSheet(o, 'driver', S.settings || {}, S.me && S.me.name)); return; }
   if (a === 'mode') { S.mode = S.mode === 'login' ? 'registro' : 'login'; authView(); }
   else if (a === 'logout') { await auth.signOut(); location.reload(); }
   else if (a === 'go') {

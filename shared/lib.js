@@ -191,3 +191,44 @@ export function makeMap(el, center, zoom = 15, s = null) {
 // Modal y escape
 export function modal(h) { const m = $('#modal'); m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${h}</div>`; m.hidden = false; document.body.style.overflow = 'hidden'; }
 export function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; document.body.style.overflow = ''; }
+
+// ---------- WhatsApp al cliente ----------
+// Números de Costa Rica: si son 8 dígitos se les pone el 506 adelante
+export function waNumber(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.length === 8) d = '506' + d; return d; }
+export function waLink(phone, text) { const n = waNumber(phone); return n ? `https://wa.me/${n}?text=${encodeURIComponent(text || '')}` : ''; }
+const WA = {
+  local: [
+    ['Pedido recibido', 'Hola {nombre}, recibimos tu pedido #{num} en {local}. Ya lo estamos preparando.'],
+    ['En preparación', 'Hola {nombre}, tu pedido #{num} ya se está preparando.'],
+    ['Va en camino', 'Hola {nombre}, tu pedido #{num} ya va en camino{rep}.'],
+    ['Falta el comprobante', 'Hola {nombre}, para tu pedido #{num} nos falta el comprobante del SINPE de {total} al {sinpe}. ¿Nos lo podés mandar por aquí?'],
+    ['Pago confirmado', 'Hola {nombre}, confirmamos tu pago de {total} del pedido #{num}. ¡Gracias!'],
+    ['Producto agotado', 'Hola {nombre}, sobre tu pedido #{num}: se nos agotó un producto. ¿Te lo cambiamos por otro?'],
+    ['Pedimos la ubicación', 'Hola {nombre}, ¿nos podés mandar tu ubicación por aquí para entregar tu pedido #{num}?'],
+  ],
+  driver: [
+    ['Voy en camino', 'Hola {nombre}, soy {yo}, el repartidor de {local}. Ya voy con tu pedido #{num}.'],
+    ['Ya llegué', 'Hola {nombre}, ya llegué con tu pedido #{num}. Estoy afuera.'],
+    ['No encuentro la casa', 'Hola {nombre}, soy el repartidor de {local}. No encuentro la dirección, ¿me podés mandar tu ubicación o una seña?'],
+    ['Tener el vuelto', 'Hola {nombre}, voy con tu pedido #{num}. El total es {total}.'],
+  ],
+};
+export function waSheet(o, kind, settings = {}, me = '') {
+  const c = o.customer || {}, phone = c.phone || '';
+  const fill = (t) => t.replace(/\{nombre\}/g, (c.name || '').split(' ')[0]).replace(/\{num\}/g, o.num || '').replace(/\{local\}/g, settings.name || 'el local')
+    .replace(/\{total\}/g, money(o.total)).replace(/\{sinpe\}/g, settings.sinpe || 'número del local').replace(/\{yo\}/g, me || 'el repartidor')
+    .replace(/\{rep\}/g, o.driver_name ? ' con ' + o.driver_name : '');
+  if (!waNumber(phone)) return `<button class="x" data-act="close" aria-label="Cerrar">✕</button><h2>WHATSAPP</h2><p class="mute">Este pedido no tiene teléfono.</p>`;
+  const a = (href, label, cls = 'btn line') => `<a class="${cls}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+  return `<button class="x" data-act="close" aria-label="Cerrar">✕</button><h2>WHATSAPP · #${esc(o.num)}</h2><p class="mute" style="margin:0 0 6px">${esc(c.name)} · ${esc(phone)}</p>
+  ${(WA[kind] || WA.local).map(([l, t]) => a(waLink(phone, fill(t)), l)).join('')}
+  <label class="f" style="margin-top:12px">Otro mensaje<textarea id="wafree" rows="3" maxlength="600" placeholder="Escribí tu mensaje"></textarea></label>
+  <button class="btn" style="width:100%;margin-top:8px" data-act="wafree" data-phone="${esc(phone)}">Enviar por WhatsApp</button>
+  ${a('tel:' + String(phone).replace(/[^\d+]/g, ''), 'Llamar', 'btn ghost')}`;
+}
+// el botón "Enviar por WhatsApp" del texto libre (funciona en cualquier página)
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act=wafree]'); if (!t) return; e.stopPropagation();
+  const tx = (document.getElementById('wafree') || {}).value || ''; if (!tx.trim()) { toast('Escribí el mensaje'); return; }
+  window.open(waLink(t.dataset.phone, tx.trim()), '_blank', 'noopener');
+}, true);

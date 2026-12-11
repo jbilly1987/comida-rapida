@@ -341,3 +341,5 @@ canvas.fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .cvid{position:relative;margin:-6px -6px 4px;border-radius:18px;overflow:hidden;aspect-ratio:498/560;max-height:420px;background:#4a3a32;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .cvid video{width:100%;height:100%;object-fit:cover;display:block}
 .cvid::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(transparent,rgba(59,15,107,.65));pointer-events:none}
+
+.btn.wa{background:#25D366!important;color:#06301a!important;flex:none}

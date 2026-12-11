@@ -1,5 +1,5 @@
 // ============ PANEL DEL LOCAL (administrador) ============
-import { db, auth, fb, docs, priceOrder, OWNER_EMAIL, configured, DEFAULT_CENTER, $, esc, money, num, toast, pic, shrink, ST, TXT, makeT, isOpen, hoursOk, hoursTxt, DAYS, errText, ago, ms, leafletIcon, makeMap, modal, closeModal, clampToArea, applyTheme } from '../shared/lib.js?v=8';
+import { db, auth, fb, docs, priceOrder, OWNER_EMAIL, configured, DEFAULT_CENTER, $, esc, money, num, toast, pic, shrink, ST, TXT, makeT, isOpen, hoursOk, hoursTxt, DAYS, errText, ago, ms, leafletIcon, makeMap, modal, closeModal, clampToArea, applyTheme, waSheet } from '../shared/lib.js?v=12';
 
 const run = (p) => p.then(() => ({ error: null }), (error) => ({ error }));
 const col = (c) => db.collection(c);
@@ -8,6 +8,22 @@ const T = makeT(() => S.settings);
 const zones = () => (Array.isArray(S.settings.zones) ? S.settings.zones : []);
 const stName = (s) => (s === 'cancelado' ? 'Cancelado' : (ST.find((x) => x[0] === s) || [0, s])[1]);
 
+// Imagen grande: hasta 1600 px, baja calidad/tamaño hasta que quepa en Firestore (~950 KB)
+function shrinkHD(file) {
+  return new Promise((res, rej) => {
+    const im = new Image(), url = URL.createObjectURL(file); im.onerror = () => rej(new Error('No se pudo leer la imagen'));
+    im.onload = () => {
+      for (const max of [1600, 1400, 1200, 1000, 800]) for (const q of [0.92, 0.85, 0.78]) {
+        const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        let u = c.toDataURL('image/webp', q); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/png');
+        if (u.length < 950000) { URL.revokeObjectURL(url); res(u); return; }
+      }
+      rej(new Error('muy pesada'));
+    };
+    im.src = url;
+  });
+}
 // ---------- acceso ----------
 function loginView(msg = '') {
   $('#app').innerHTML = `<div class="auth"><h1 style="font-size:44px">PANEL DEL LOCAL</h1><p class="mute">Entrá con la cuenta de administrador.</p>
@@ -86,7 +102,7 @@ function ocard(o, c) {
   const bad = !chk.problems.length && Math.abs(chk.total - Number(o.total)) > 1;
   const warn = bad ? `<div class="warn" style="margin:4px 0;border-color:var(--rd);color:var(--rd)">Revisá el total: con el menú actual debería ser ${money(chk.total)}.</div>` : '';
   const map = Number.isFinite(o.lat) ? `<a class="mute" style="font-size:12px" href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">Ver ubicación en el mapa</a>` : '';
-  return `<article class="oc ${isNew ? 'new' : ''}" style="--c:${c}"><div class="h"><b>#${esc(o.num)}</b><span class="mute">${ago(o.created_at)}</span></div><b>${esc(o.customer && o.customer.name)} · ${esc(o.customer && o.customer.phone)}</b>${o.zone ? `<span class="pill" style="align-self:flex-start">${esc(o.zone)}</span>` : ''}
+  return `<article class="oc ${isNew ? 'new' : ''}" style="--c:${c}"><div class="h"><b>#${esc(o.num)}</b><span class="mute">${ago(o.created_at)}</span></div><div class="h" style="gap:8px"><b>${esc(o.customer && o.customer.name)} · ${esc(o.customer && o.customer.phone)}</b><button class="btn sm wa" data-act="wa" data-id="${esc(o.id)}">WhatsApp</button></div>${o.zone ? `<span class="pill" style="align-self:flex-start">${esc(o.zone)}</span>` : ''}
   <ul>${(o.items || []).map((i) => `<li>${esc(i.qty)}× ${esc(i.name)}${i.opts && i.opts.length ? ` <span class="mute">(${esc(i.opts.join(', '))})</span>` : ''}${i.note ? ` <span class="mute">– ${esc(i.note)}</span>` : ''}</li>`).join('')}</ul>
   ${warn}<span class="mute">${esc(a.senas)}</span>${map}<div class="h"><span class="pill">${esc(p.method)}${p.cash ? ' · paga con ' + esc(money(p.cash)) : ''}${p.ref ? ' · ref ' + esc(p.ref) : ''}</span><b style="color:var(--ye)">${money(o.total)}</b></div>${p.method === 'SINPE Móvil' ? (o.pay_ok ? '<span class="pill" style="align-self:flex-start;color:var(--gr)">Pago confirmado</span>' : o.receipt ? `<button class="btn line sm" data-act="rcpt" data-id="${esc(o.id)}">Ver comprobante SINPE</button>` : '<span class="mute" style="font-size:12px">Sin comprobante todavía</span>') : ''}${o.coupon ? `<span class="mute" style="font-size:12px">Cupón ${esc(o.coupon)} · −${money(o.discount)}</span>` : ''}<div class="acts">${acts}</div></article>`;
 }
@@ -216,11 +232,23 @@ function editSettings() {
   <div class="seg" style="margin-top:8px">${DAYS.map((d, i) => `<label><input type="checkbox" name="hd" value="${i}" ${!(s.hours && s.hours.days && s.hours.days.length) || s.hours.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>
   <p class="note">Fuera del horario el menú se ve cerrado aunque el botón diga Abierto. Dejá las horas vacías para manejarlo solo con el botón.</p>
   <label class="f">Texto de bienvenida<input name="introText" value="${esc(s.introText || '¡BIENVENIDO!')}"></label>
+  <label class="f">Imagen de alta definición para "Arma tu hamburguesa" (PNG sin fondo, con espacio entre ingredientes)<input type="file" id="bimg" accept="image/png,image/webp"></label><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div id="sbimg" style="width:90px;height:120px;display:flex;align-items:center;justify-content:center;background:#2a2340;border-radius:12px;color:#bbb;font-size:12px;text-align:center">${s.buildImgAt ? 'Cargando…' : 'Usando la de ejemplo'}</div>${s.buildImgAt ? '<button type="button" class="btn ghost" data-act="bimgdel">Volver a la de ejemplo</button>' : ''}</div><p class="note" style="margin:4px 0 0">Se guarda al elegirla. Se corta sola en capas donde hay espacio vacío entre ingredientes.</p>
   <label class="f">Logo (PNG sin fondo)<input type="file" name="logo" accept="image/png,image/webp,image/jpeg"></label><div id="slogo" style="width:90px;height:90px;display:flex;margin-top:8px">${pic({ img: s.logo }, 'pimg')}</div>
   <h3 style="font-size:20px;margin-top:16px">UBICACIÓN Y ÁREA DE ENTREGA</h3><p class="note">Tocá el mapa donde está el local. El radio define el área del pueblo: el mapa se queda dentro de ella, los clientes de afuera no pueden pedir, y si el repartidor sale del área se ve en el borde del mapa con su distancia.</p>
   <label class="f">Radio de entrega en km (vacío = sin límite)<input name="radiusKm" inputmode="decimal" value="${esc(s.radiusKm || '')}" placeholder="Ej: 4"></label>
   <button type="button" class="btn line sm" data-act="sgps">Usar mi ubicación actual</button><div id="smap" class="map"></div>
   <button class="btn" type="submit" style="width:100%;margin-top:16px" id="ssave">Guardar</button></form>`);
+  if (s.buildImgAt) db.collection('settings').doc('build').get().then((d) => { const el = $('#sbimg'); if (el && d.exists) el.innerHTML = `<img src="${d.data().img}" alt="" style="max-width:100%;max-height:100%">`; }).catch(() => {});
+  $('#bimg').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return; const el = $('#sbimg'); el.textContent = 'Guardando…';
+    try {
+      const img = await shrinkHD(file);
+      await db.collection('settings').doc('build').set({ img, at: Date.now() });
+      const at = Date.now(); await db.collection('settings').doc('store').set({ buildImgAt: at, buildMedia: 'capas' }, { merge: true });
+      S.settings.buildImgAt = at; S.settings.buildMedia = 'capas'; if ($('#sform')) $('#sform').buildMedia.value = 'capas';
+      el.innerHTML = `<img src="${img}" alt="" style="max-width:100%;max-height:100%">`; toast('Imagen guardada. Ya sale en el menú.');
+    } catch (err) { el.textContent = 'No se guardó'; toast(String(err.message || '').includes('pesada') ? 'La imagen es muy pesada aun reducida. Probá con otra.' : errText(err)); }
+  });
   $('#sform').logo.addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { S.edit.blob = await shrink(f, 400); $('#slogo').innerHTML = `<img class="pimg" src="${S.edit.blob}" alt="" style="width:100%;height:100%">`; } catch (err) { toast('No se pudo leer la imagen'); } });
   const m = makeMap($('#smap'), S.edit.pin || DEFAULT_CENTER, S.edit.pin ? 17 : 13); S.maps.settings = m;
   const mk = window.L.marker(S.edit.pin || DEFAULT_CENTER, { draggable: true, icon: leafletIcon('local') }).addTo(m);
@@ -268,6 +296,8 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act, id = t.dataset.id;
   if (a === 'close') { closeModal(); S.edit = null; }
   else if (a === 'tab') { S.tab = t.dataset.t; S.confirmDel = null; render(); }
+  else if (a === 'wa') { const o = S.orders.find((x) => x.id === t.dataset.id); if (o) modal(waSheet(o, 'local', S.settings)); }
+  else if (a === 'bimgdel') { await db.collection('settings').doc('store').set({ buildImgAt: null }, { merge: true }); S.settings.buildImgAt = null; const sb = $('#sbimg'); if (sb) sb.textContent = 'Usando la de ejemplo'; await db.collection('settings').doc('build').delete().catch(() => {}); toast('Volvió la imagen de ejemplo'); }
   else if (a === 'logout') { await auth.signOut(); location.reload(); }
   else if (a === 'open') { if (await saveSettings({ open: S.settings.open === false })) render(); }
   else if (a === 'sound') { try { S.ac = S.ac || new (window.AudioContext || window.webkitAudioContext)(); await S.ac.resume(); S.sound = true; beep(); render(); } catch (err) { toast('Este navegador no permite sonido'); } }
