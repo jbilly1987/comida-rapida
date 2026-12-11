@@ -61,7 +61,7 @@ export function fire(el, o = {}) {
     }
     // llamas
     ctx.globalCompositeOperation = 'lighter';
-    const S = FL(), n = Math.round(W / 22 * dt);
+    const S = FL(), n = o.flames === false ? 0 : Math.round(W / 22 * dt);
     for (const tg of tongues) { tg.x += tg.v * dt; if (tg.x < 0.05 || tg.x > 0.95) tg.v *= -1; }
     for (let i = 0; i < n; i++) {
       const tg = tongues[(Math.random() * tongues.length) | 0], uni = Math.random() < 0.3;

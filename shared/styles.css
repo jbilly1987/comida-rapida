@@ -1,3 +1,4 @@
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:dark;--bg:#0A0A0C;--card:#16161A;--line:#2A2A30;--ink:#F5F1EA;--mute:#A9A3B5;--or:#FF7A1A;--or2:#FF9A4D;--ye:#FFC531;--gr:#3DDC97;--rd:#FF5A5A}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
@@ -118,23 +119,23 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 .gedit{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:14px}
 .note{font-size:12px;color:var(--mute);margin-top:8px}
 .warn{padding:12px 14px;border-radius:14px;background:rgba(255,197,49,.08);border:1px solid rgba(255,197,49,.35);font-size:13px;margin-top:12px}
-#intro{position:fixed;inset:0;z-index:80;background:#0A0A0C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;overflow:hidden;transition:opacity .6s,transform .6s}
+#intro{position:fixed;inset:0;z-index:80;background:#0A0A0C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(10px,1.3dvh);padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));height:100dvh;box-sizing:border-box;text-align:center;overflow:hidden;transition:opacity .6s,transform .6s}
 #intro[hidden]{display:none}
 #intro.out{opacity:0;transform:scale(1.06);pointer-events:none}
 #intro .ring{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,26,.55),rgba(255,122,26,.12) 42%,transparent 68%);animation:gl 2.4s ease-in-out infinite}
 #intro .burst{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--ye);animation:bu 2.2s ease-out infinite}
 @keyframes bu{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
-#intro .logo{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+#intro .logo{position:relative;width:min(96px,11dvh);height:min(96px,11dvh);flex:none;display:flex;align-items:center;justify-content:center;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
 #intro .logo img{width:100%;height:100%;object-fit:contain}
 #intro .logo .ph{width:100%;height:100%;border-radius:22px}
 @keyframes pop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}
-#intro h1{position:relative;font-size:clamp(40px,12vw,72px);animation:ri .7s .25s both}
-#intro h1 span{color:var(--or);display:block}
-#intro .bg{position:relative;width:min(300px,78vw);height:230px;display:flex;align-items:center;justify-content:center;animation:drop .9s .45s cubic-bezier(.2,1.2,.4,1) both}
+#intro h1{position:relative;width:100%;max-width:100%;line-height:1;font-size:min(12vw,8dvh,72px);animation:ri .7s .25s both}
+#intro h1 span{color:var(--or);display:block;font-size:.92em}
+#intro .bg{position:relative;width:min(300px,78vw);height:min(230px,27dvh);flex:none;display:flex;align-items:center;justify-content:center;animation:drop .9s .45s cubic-bezier(.2,1.2,.4,1) both}
 #intro .bg img,#intro .bg .ph{width:100%;height:100%}
 @keyframes drop{from{opacity:0;transform:translateY(-120px) rotate(-20deg) scale(.6)}to{opacity:1;transform:none}}
-#intro .go{position:relative;margin-top:10px;animation:ri .6s .9s both}
-#intro .bar{position:relative;width:160px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:14px}
+#intro .go{position:relative;margin-top:min(10px,1dvh);flex:none;animation:ri .6s .9s both}
+#intro .bar{position:relative;width:160px;height:4px;flex:none;border-radius:2px;background:var(--line);overflow:hidden;margin-top:min(14px,1.4dvh)}
 #intro .bar i{position:absolute;inset:0;background:var(--or);transform-origin:left;animation:ld 3.2s linear both}
 @keyframes ld{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){html[data-motion=calm] #intro .burst,html[data-motion=calm] #intro .ring{display:none}}
@@ -333,7 +334,7 @@ body.seen .chead,body.seen .chead .brand span,body.seen .cbanner,body.seen .ctil
 .cbuild>*:not(canvas){position:relative;z-index:1}
 #intro>canvas.fire{z-index:-1}
 canvas.fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.cbig{position:relative;display:flex;justify-content:center;padding:14px 0 30px;margin:-6px -6px 4px;border-radius:18px;background:none}
+.cbig{position:relative;display:flex;justify-content:center;padding:14px 0 10px;margin:-6px -6px 4px;border-radius:18px;background:none}
 .stack2.big{width:min(70vw,250px);height:auto;aspect-ratio:474/749}
 .stack2.big img{top:0;height:100%;filter:drop-shadow(0 10px 12px rgba(0,0,0,.4))}
 .stack2.big::after{bottom:-10px}
