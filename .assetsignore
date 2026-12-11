@@ -6,3 +6,4 @@ firestore.rules
 node_modules
 README.md
 .gitignore
+.wrangler

@@ -316,3 +316,14 @@ html[data-theme=color]{color-scheme:light;--bg:#FFF6EC;--card:#FFFFFF;--line:#EA
 /* las animaciones de entrada solo la primera vez (no al agregar al carrito) */
 body.seen .chead,body.seen .chead .brand span,body.seen .cbanner,body.seen .ctile,body.seen .cbuild .ops span{animation:none}
 .rv.now{transition:none}
+
+/* Arma tu hamburguesa con foto real: la misma imagen cortada en capas que caen y se arman */
+.stack2{position:relative;width:170px;height:150px;flex:none;align-self:center}
+.stack2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));animation:lay 4.2s cubic-bezier(.2,1.4,.4,1) infinite both}
+.stack2 img:nth-child(1){clip-path:inset(78% 0 0 0);animation-delay:0s}
+.stack2 img:nth-child(2){clip-path:inset(58% 0 22% 0);animation-delay:.22s}
+.stack2 img:nth-child(3){clip-path:inset(40% 0 42% 0);animation-delay:.44s}
+.stack2 img:nth-child(4){clip-path:inset(24% 0 60% 0);animation-delay:.66s}
+.stack2 img:nth-child(5){clip-path:inset(0 0 76% 0);animation-delay:.88s}
+@keyframes lay{0%{opacity:0;transform:translateY(-130px) rotate(-8deg)}14%{opacity:1;transform:none}72%{opacity:1;transform:none}82%{opacity:1;transform:translateY(-6px) scale(1.03)}92%,100%{opacity:0;transform:translateY(20px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.stack2 img{animation:none;opacity:1}}
