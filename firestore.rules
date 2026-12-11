@@ -1,11 +1,11 @@
 rules_version = '2';
 // Reglas de seguridad del sistema de comida rápida.
 // Firebase → Firestore Database → Reglas → pegar todo esto → Publicar.
-// IMPORTANTE: cambiá CORREO-DEL-DUENO@gmail.com por el correo de tu cuenta de administrador.
+// IMPORTANTE: cambiá jbilly1987@gmail.com por el correo de tu cuenta de administrador.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function owner() { return signedIn() && request.auth.token.email == 'CORREO-DEL-DUENO@gmail.com'; }
+    function owner() { return signedIn() && request.auth.token.email == 'jbilly1987@gmail.com'; }
     function hasProf() { return signedIn() && exists(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
     function prof() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data; }
     function isAdmin() { return owner() || (hasProf() && prof().active == true && prof().role == 'admin'); }

@@ -13,7 +13,7 @@ export const firebaseConfig = {
 };
 
 // Correo de la cuenta del dueño (el mismo que pusiste en firestore.rules)
-export const OWNER_EMAIL = 'CORREO-DEL-DUENO@gmail.com';
+export const OWNER_EMAIL = 'jbilly1987@gmail.com';
 
 // Centro del mapa si el local todavía no marcó su ubicación (San José, Costa Rica)
 export const DEFAULT_CENTER = [9.9325, -84.0796];
