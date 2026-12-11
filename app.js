@@ -17,6 +17,55 @@ function discount(sub) {
 }
 function totals() { const sub = cartSub(), dc = discount(sub), f = dc.free ? 0 : fee(); return { sub, d: dc.d, f, why: dc.why, total: Math.max(0, sub - dc.d + f) }; }
 const STX = () => ST.map(([k, l, d]) => [k, T('st_' + k) || l, T('std_' + k) || d]);
+// Corta la foto de "Arma tu hamburguesa" en sus capas reales, buscando las franjas
+// transparentes (o más angostas) entre ingredientes, y las hace caer una por una.
+const layerCache = {};
+function layersFor(src) {
+  if (layerCache[src]) return layerCache[src];
+  layerCache[src] = new Promise((res) => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const n = 160, c = document.createElement('canvas'); c.width = n; c.height = n;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data;
+        const cov = []; for (let y = 0; y < n; y++) { let k = 0; for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 128) k++; cov.push(k / n); }
+        const rows = cov.map((v, i) => (v > 0.02 ? i : -1)).filter((i) => i >= 0);
+        if (!rows.length || Math.min(...cov.slice(rows[0], rows[rows.length - 1])) > 0.9) { res([0, 17, 34, 50, 66, 83, 100].map((v, i, a) => (i ? [a[i - 1], v] : null)).filter(Boolean)); return; }
+        const top = rows[0], bot = rows[rows.length - 1] + 1, H = bot - top;
+        const sm = cov.map((_, i) => (cov[i - 1] ?? cov[i]) / 3 + cov[i] / 3 + (cov[i + 1] ?? cov[i]) / 3);
+        const isMin = (i, r) => { for (let j = Math.max(top, i - r); j <= Math.min(bot - 1, i + r); j++) if (sm[j] < sm[i]) return false; return true; };
+        const md = Math.max(4, Math.round(H * 0.06));
+        let cuts = []; [...Array(H).keys()].map((k) => k + top).filter((i) => i > top + 3 && i < bot - 3 && isMin(i, 4)).sort((a, b) => sm[a] - sm[b])
+          .forEach((cIdx) => { if (cuts.length < 9 && cuts.every((v) => Math.abs(v - cIdx) >= md)) cuts.push(cIdx); });
+        cuts.sort((a, b) => a - b);
+        // si una capa quedó muy alta, la parte en su punto más angosto
+        let edges = [top, ...cuts, bot];
+        for (let pass = 0; pass < 3; pass++) {
+          const out = [edges[0]];
+          for (let k = 1; k < edges.length; k++) {
+            const a0 = edges[k - 1], b0 = edges[k];
+            if (b0 - a0 > H * 0.22 && edges.length < 11) { let best = Math.round((a0 + b0) / 2); for (let i = Math.round(a0 + (b0 - a0) * 0.3); i <= Math.round(b0 - (b0 - a0) * 0.3); i++) if (sm[i] < sm[best]) best = i; out.push(best); }
+            out.push(b0);
+          }
+          edges = out;
+        }
+        res(edges.slice(1).map((e, k) => [edges[k] / n * 100, e / n * 100]));
+      } catch (e) { res(null); }
+    };
+    im.onerror = () => res(null); im.src = src;
+  });
+  return layerCache[src];
+}
+async function hydrateStacks() {
+  for (const el of document.querySelectorAll('.stack2[data-src]:not(.on)')) {
+    const L = await layersFor(el.dataset.src); if (!L || !el.isConnected) continue;
+    const src = el.dataset.src, step = 0.2, dur = 2.6 + L.length * step + 1.4;
+    el.style.setProperty('--dur', dur.toFixed(2) + 's');
+    // de abajo hacia arriba: primero el pan de abajo, al final el de arriba
+    el.innerHTML = L.map(([t, b], i) => ({ t, b, i })).reverse().map(({ t, b }, k) => `<img src="${esc(src)}" alt="" style="clip-path:inset(${t.toFixed(2)}% 0 ${(100 - b).toFixed(2)}% 0);animation-delay:${(k * step).toFixed(2)}s">`).join('');
+    el.classList.add('on');
+  }
+}
 // Animación al bajar: cada bloque aparece cuando entra en pantalla
 let io; const shown = new Set();
 function reveal() {
@@ -69,7 +118,7 @@ function render() {
   if (!configured) { $('#app').innerHTML = `<div class="app"><div class="empty">Falta configurar la conexión con la base de datos en <b>shared/config.js</b>.</div></div>`; return; }
   if (!S.loaded) return;
   $('#app').innerHTML = S.view === 'pedido' ? track() : menu();
-  reveal();
+  reveal(); hydrateStacks();
   if (S.view === 'pedido') drawTrackMap();
 }
 
@@ -98,7 +147,7 @@ function menuColor() {
   ${hero ? `<section class="cbanner rise"><div class="tx"><span class="tagn">${esc(T('tag_new'))}</span><h1>${esc(hero.name)}</h1><span class="ds">${esc(hero.description)}</span><span class="price">${money(hero.price)}</span><button class="btn" data-act="prod" data-id="${esc(hero.id)}" ${open ? '' : 'disabled'}>${esc(T('order_now'))}</button></div><div class="pic">${[...Array(8)].map((_, i) => { const a = i / 8 * Math.PI * 2; return `<span class="spark" style="left:50%;top:50%;--x:${Math.round(Math.cos(a) * 90)}px;--y:${Math.round(Math.sin(a) * 90)}px;animation-delay:${(i * 0.3).toFixed(1)}s;background:${i % 2 ? 'var(--ye)' : '#fff'}"></span>`; }).join('')}<div class="spin3d" style="width:100%;height:100%;display:flex">${pic(hero, 'pimg')}</div></div></section>` : ''}
   ${promo ? `<div class="ccoupon rise" style="animation-delay:.1s"><b class="bd">${promo.type === 'pct' ? '-' + esc(promo.value) + '%' : promo.type === 'envio' ? 'GRATIS' : '-' + esc(money(promo.value))}</b><div style="flex:1"><b>${esc(promo.title || T('promo_default'))}</b><div class="mute" style="font-size:12px">Código <b style="color:var(--pu)">${esc(promo.code)}</b></div></div><button class="btn sm" data-act="claim" data-c="${esc(promo.code)}">${esc(T('claim'))}</button></div>` : ''}
   ${cats.length ? `<h2 class="csec rv" data-k="cats">${esc(T('cats_title'))}</h2><div class="ctiles">${cats.map((c, i) => { const [bg, fg] = TILE[i % TILE.length]; return `<button class="ctile rise ${S.cat === c ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.06}s;background:${bg};color:${fg}" data-act="cat" data-c="${esc(c)}"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${catIcon(c)}"/></svg>${esc(c)}</button>`; }).join('')}</div>` : ''}
-  ${build ? `<section class="cbuild rv" data-k="build"><div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1">${esc(build.name.toUpperCase())}</h2>${okImg(build.img) ? `<div class="stack2" role="img" aria-label="${esc(build.name)}">${[1, 2, 3, 4, 5].map(() => `<img src="${esc(build.img)}" alt="">`).join('')}</div>` : '<div class="stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'}</div><span class="ds">${esc(build.description)}</span><div class="ops">${build.groups.flatMap((g) => (g.opts || []).slice(0, 2).map((o) => o.n)).slice(0, 6).map((x) => `<span>${esc(x)}</span>`).join('')}</div><button class="btn" data-act="prod" data-id="${esc(build.id)}" ${open ? '' : 'disabled'}>${esc(T('build_btn'))}</button></section>` : ''}
+  ${build ? `<section class="cbuild rv" data-k="build"><div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1">${esc(build.name.toUpperCase())}</h2>${okImg(build.img) ? `<div class="stack2" role="img" aria-label="${esc(build.name)}" data-src="${esc(build.img)}"><img src="${esc(build.img)}" alt=""></div>` : '<div class="stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>'}</div><span class="ds">${esc(build.description)}</span><div class="ops">${build.groups.flatMap((g) => (g.opts || []).slice(0, 2).map((o) => o.n)).slice(0, 6).map((x) => `<span>${esc(x)}</span>`).join('')}</div><button class="btn" data-act="prod" data-id="${esc(build.id)}" ${open ? '' : 'disabled'}>${esc(T('build_btn'))}</button></section>` : ''}
   <div class="rv" data-k="list-${esc(S.cat)}" style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="csec" id="lista">${esc(S.cat === 'Todo' ? T('fav_title') : S.cat)}</h2>${S.cat !== 'Todo' ? `<button class="btn ghost sm" data-act="cat" data-c="Todo">Ver todo</button>` : ''}</div>
   <div id="plist">${gridHtml()}</div>
   ${n ? `<button class="cartbar" data-act="cart"><span>${esc(T('cart_btn'))} · ${money(cartSub())}</span><span class="n">${n}</span></button>` : ''}
