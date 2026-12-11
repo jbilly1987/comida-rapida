@@ -1,0 +1,70 @@
+rules_version = '2';
+// Reglas de seguridad del sistema de comida rápida.
+// Firebase → Firestore Database → Reglas → pegar todo esto → Publicar.
+// IMPORTANTE: cambiá CORREO-DEL-DUENO@gmail.com por el correo de tu cuenta de administrador.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner() { return signedIn() && request.auth.token.email == 'CORREO-DEL-DUENO@gmail.com'; }
+    function hasProf() { return signedIn() && exists(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
+    function prof() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data; }
+    function isAdmin() { return owner() || (hasProf() && prof().active == true && prof().role == 'admin'); }
+    function isDriver() { return isAdmin() || (hasProf() && prof().active == true && prof().role == 'driver'); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Ajustes, menú: todos leen, solo el local escribe
+    match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /products/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Cupones: se puede revisar un código, pero solo se listan los que el local muestra como promoción
+    match /coupons/{code} {
+      allow get: if true;
+      allow list: if isAdmin() || (resource.data.show == true && resource.data.active == true);
+      allow write: if isAdmin();
+    }
+
+    // Personas: los repartidores se registran solos (inactivos) y el local los aprueba
+    match /profiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if owner()
+        || (signedIn() && request.auth.uid == uid
+            && request.auth.token.firebase.sign_in_provider == 'password'
+            && request.resource.data.role == 'driver' && request.resource.data.active == false);
+      allow update, delete: if isAdmin();
+    }
+
+    // Pedidos
+    match /orders/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin()
+        || (isDriver() && (resource.data.status == 'listo' || resource.data.driver_id == request.auth.uid)));
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'nuevo'
+        && request.resource.data.total is number && request.resource.data.total >= 0
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 40
+        && !('driver_id' in request.resource.data) && !('pay_ok' in request.resource.data)
+        && get(/databases/$(database)/documents/settings/store).data.open != false;
+      allow update: if isAdmin()
+        // repartidor: toma un pedido listo, y avanza solo los suyos
+        || (isDriver()
+            && changed().hasOnly(['status', 'times', 'driver_id', 'driver_name', 'driver_lat', 'driver_lng', 'driver_at'])
+            && ((resource.data.status == 'listo' && request.resource.data.status == 'camino'
+                 && request.resource.data.driver_id == request.auth.uid)
+              || (resource.data.driver_id == request.auth.uid && request.resource.data.driver_id == request.auth.uid
+                  && ((resource.data.status == 'camino' && request.resource.data.status in ['camino', 'llego', 'entregado'])
+                   || (resource.data.status == 'llego' && request.resource.data.status in ['llego', 'entregado'])))))
+        // cliente: solo califica o avisa que mandó el comprobante
+        || (signedIn() && resource.data.uid == request.auth.uid
+            && changed().hasOnly(['rating', 'comment', 'receipt', 'receiptAt']));
+      allow delete: if isAdmin();
+    }
+
+    // Comprobantes SINPE: el cliente sube el de SU pedido; solo el local los ve
+    match /receipts/{orderId} {
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid;
+      allow read, delete: if isAdmin();
+    }
+  }
+}
